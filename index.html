@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>随机人员生成器 V9.1</title>
+<title>随机人员生成器 V10</title>
 <link rel="icon" href="data:,">
 <script>
 /* 全局日志 / 异常分级 / 短暂提示。尽早加载，后续所有模块统一写入。 */
@@ -109,6 +109,23 @@
     toast('运行异常，已沿用上次可用配置');
     recover('未处理的 Promise 异常');
   });
+})();
+</script>
+<script>
+/* 新年档期：2026-12-26 00:00 ~ 2027-02-01 24:00（本地时间，含 2 月 1 日全天）。
+   档期内首次打开（未在档期内手动改过设置）默认启用「新年红」主题与「新年限定」滚动动画。 */
+(function () {
+  'use strict';
+  var START = new Date(2026, 11, 26, 0, 0, 0, 0).getTime();
+  var END = new Date(2027, 1, 2, 0, 0, 0, 0).getTime();
+  window.__lgNYSeason = {
+    start: function () { return START; },
+    end: function () { return END; },
+    active: function (t) {
+      var n = (typeof t === 'number') ? t : Date.now();
+      return n >= START && n < END;
+    }
+  };
 })();
 </script>
 <script>
@@ -2380,6 +2397,7 @@ html[data-theme="dark"] .ob-try-note { color: #c9ab84; }
 .ob-swatch.blue { background: linear-gradient(135deg, #a9d1ff, #4a78b8); }
 .ob-swatch.dark { background: #2a3345; }
 .ob-swatch.macaron { background: linear-gradient(135deg, #ffd9e8, #cfe4ff 55%, #ffe9c9); }
+.ob-swatch.newyear { background: linear-gradient(135deg, #ffdcd3, #f29a88 58%, #d06a57); }
 
 .ob-foot {
   display: flex;
@@ -4377,13 +4395,285 @@ html[data-theme="dark"] .dev-log-item.level-warn .dev-log-msg { color: #e6b76a; 
   } catch (e) { __lgLog.warn('异常已捕获', e);}
 })();
 </script>
+<style id="newyear-css">
+/* ==========================================================
+   新年限定（V10）
+   1) 「主题」新增「新年红」：全屏柔和浅红底 + 按钮后方流动红色光晕
+   2) 「滚动动画」新增「新年限定」：全班名字以极淡的玻璃名片铺满主屏、
+      边缘按距离渐隐（没有会裁切名片的容器边界），流光在名片间跳动并减速定格
+   两套设置互相独立：主题只管底色与光晕，滚动动画只管抽取视觉。
+   ========================================================== */
+
+/* ---------- 主题：新年红 ---------- */
+html[data-theme="newyear"] { --plain-bg: #fdf3f0; }
+html[data-theme="newyear"] body::after {
+  background:
+    radial-gradient(58% 46% at 12% 8%, rgba(255, 231, 224, .52), rgba(255, 231, 224, 0) 70%),
+    radial-gradient(50% 40% at 88% 12%, rgba(255, 239, 233, .46), rgba(255, 239, 233, 0) 70%),
+    radial-gradient(64% 50% at 50% 102%, rgba(255, 226, 219, .48), rgba(255, 226, 219, 0) 72%),
+    linear-gradient(168deg, #fffcfb 0%, #fff5f2 56%, #feefeb 100%);
+  animation: lgNewyearDrift 20s ease-in-out infinite alternate;
+}
+html[data-theme="newyear"] body::before { opacity: 0; }
+html[data-theme="newyear"] body::after { opacity: 1; }
+@keyframes lgNewyearDrift {
+  from { filter: hue-rotate(0deg) saturate(1); }
+  to   { filter: hue-rotate(-7deg) saturate(1.05); }
+}
+/* 主题列表里的「新年红」色珠（轻呼吸） */
+.theme-opt[data-theme="newyear"]::before {
+  background: radial-gradient(circle at 34% 30%, #fff1e8 0%, #f3a08b 46%, #c9533f 100%);
+  box-shadow: inset 0 -2px 3px rgba(140, 40, 30, .35), inset 0 1px 1px rgba(255, 255, 255, .85), 0 0 6px rgba(232, 110, 90, .45);
+  animation: lgOrbBreath 4.2s ease-in-out infinite alternate;
+}
+/* 按钮后方的流动红色光晕：舒缓、克制 */
+html[data-theme="newyear"] .top-actions::before {
+  content: '';
+  position: absolute;
+  inset: -18px -24px;
+  z-index: -1;
+  border-radius: 999px;
+  background:
+    radial-gradient(42% 120% at 28% 50%, rgba(238, 118, 102, .34), rgba(238, 118, 102, 0) 72%),
+    radial-gradient(38% 110% at 72% 50%, rgba(255, 172, 130, .26), rgba(255, 172, 130, 0) 72%);
+  filter: blur(18px);
+  animation: nyGlowDrift 6.8s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+html[data-theme="newyear"] .top-btn {
+  box-shadow: 0 2px 10px rgba(190, 80, 66, .10), 0 0 14px rgba(236, 122, 106, .14);
+  animation: nyBtnAura 5.6s ease-in-out infinite;
+}
+html[data-theme="newyear"] #resetBtn {
+  box-shadow: 0 2px 12px rgba(190, 80, 66, .10), 0 0 16px rgba(236, 122, 106, .16);
+  animation: nyBtnAura 5.6s ease-in-out infinite;
+}
+@keyframes nyGlowDrift {
+  from { transform: translate3d(-7px, 0, 0) scale(1); opacity: .78; }
+  to   { transform: translate3d(7px, 0, 0) scale(1.05); opacity: 1; }
+}
+@keyframes nyBtnAura {
+  0%, 100% { box-shadow: 0 2px 10px rgba(190, 80, 66, .09), 0 0 12px rgba(236, 122, 106, .12); }
+  50%      { box-shadow: 0 3px 15px rgba(190, 80, 66, .15), 0 0 22px rgba(236, 122, 106, .26); }
+}
+html[data-theme="newyear"] #title { color: #55302c; }
+html[data-theme="newyear"] #title .pro-gold {
+  background-image: linear-gradient(115deg, #bb6155 0%, #d9887c 28%, #ecada3 50%, #d9887c 72%, #bb6155 100%);
+  -webkit-text-stroke: .3px rgba(150, 60, 50, .26);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, .9), 0 1px 2px rgba(150, 70, 58, .12);
+  filter: drop-shadow(0 0 6px rgba(255, 160, 140, .3));
+  animation-duration: 6s;
+}
+html[data-theme="newyear"] #startHint { color: #6e403a; }
+html[data-theme="newyear"] #hint { color: #96655c; }
+html[data-theme="newyear"] #appFooter { color: #9a5f56; text-shadow: none; }
+
+/* ---------- 滚动动画：新年限定 ---------- */
+html.lx-ny #numberArea { opacity: 0 !important; visibility: hidden !important; }
+/* 新年限定下不显示「恭喜你」大字（结果由高亮名片直接呈现） */
+html.lx-ny #congrats { opacity: 0 !important; visibility: hidden !important; }
+/* 开始 / 停止提示统一放在最下面的留白带：小号扫光文字，浮在名单图层之上 */
+html.lx-ny #hint { bottom: clamp(16px, 2.6vh, 26px); z-index: 12; }
+html.lx-ny #startHint {
+  top: auto;
+  bottom: clamp(16px, 2.6vh, 26px);
+  z-index: 12;
+  transform: none;
+  font-size: clamp(12.5px, 1.8vmin, 14px);
+  font-weight: 600;
+  letter-spacing: 3px;
+  text-indent: 3px;
+  line-height: 1.4;
+  text-shadow: none;
+}
+/* 小屏：主界面标题与右上按钮分两行排列，避免互相压住（仅新年限定滚动动画下生效） */
+@media (max-width: 640px) {
+  html.lx-ny .title-area { top: 14px; left: 14px; }
+  html.lx-ny .top-actions { top: 46px; left: 10px; right: 10px; justify-content: flex-end; gap: 6px; }
+  html.lx-ny .top-btn { padding: 5px 10px; font-size: 11.5px; letter-spacing: .4px; }
+  html.lx-ny #nyGrid { padding-top: 92px; }
+}
+
+#nyField {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity .5s ease, visibility 0s linear .5s;
+  contain: layout style;
+}
+#nyField.on { opacity: 1; visibility: visible; transition: opacity .55s ease, visibility 0s; }
+#nyGrid {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: repeat(var(--ny-cols, 9), minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: var(--ny-gap, 8px);
+  width: 100%;
+  height: 100%;
+  padding: clamp(64px, 9vh, 92px) clamp(10px, 2.4vw, 34px) clamp(78px, 11vh, 108px);
+}
+.ny-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  min-height: 0;
+  padding: 2px 4px;
+  border-radius: clamp(8px, .92vw, 13px);
+  border: 1px solid rgba(255, 255, 255, .34);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .42), rgba(255, 255, 255, .16));
+  box-shadow: 0 2px 8px rgba(25, 35, 55, .045), inset 0 1px 0 rgba(255, 255, 255, .55);
+  -webkit-backdrop-filter: blur(6px) saturate(1.12);
+  backdrop-filter: blur(6px) saturate(1.12);
+  color: var(--ink-2, #55607a);
+  font-size: var(--ny-font, 14px);
+  font-weight: 600;
+  letter-spacing: .03em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  user-select: none;
+  -webkit-user-select: none;
+  opacity: var(--ny-a, .55);
+  transition: opacity .26s ease, background .22s ease, border-color .22s ease, box-shadow .26s ease, color .22s ease, transform .3s cubic-bezier(.34, 1.38, .5, 1);
+  will-change: transform, opacity;
+}
+html[data-theme="dark"] .ny-card {
+  border-color: rgba(255, 255, 255, .12);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .12), rgba(255, 255, 255, .04));
+  box-shadow: 0 2px 8px rgba(0, 0, 0, .16), inset 0 1px 0 rgba(255, 255, 255, .12);
+  color: rgba(228, 236, 248, .82);
+}
+html[data-theme="newyear"] .ny-card {
+  border-color: rgba(214, 132, 112, .22);
+  background: linear-gradient(180deg, rgba(255, 255, 255, .56), rgba(255, 246, 242, .22));
+  box-shadow: 0 2px 8px rgba(176, 86, 68, .06), inset 0 1px 0 rgba(255, 255, 255, .8);
+  color: #6e403a;
+}
+.ny-card.current {
+  opacity: 1;
+  z-index: 2;
+  color: #8e2e26;
+  background: linear-gradient(180deg, rgba(255, 244, 238, .96), rgba(255, 208, 193, .9));
+  border-color: rgba(226, 118, 98, .66);
+  box-shadow: 0 0 0 1px rgba(240, 150, 128, .5), 0 0 22px rgba(236, 112, 92, .46), 0 8px 18px rgba(176, 70, 55, .15), inset 0 1px 0 rgba(255, 255, 255, .95);
+}
+.ny-card.hit {
+  opacity: 1;
+  z-index: 2;
+  color: #7f332a;
+  background: linear-gradient(180deg, rgba(255, 246, 236, .93), rgba(255, 222, 203, .84));
+  border-color: rgba(226, 152, 94, .62);
+  box-shadow: 0 0 0 1px rgba(240, 176, 112, .42), 0 0 18px rgba(236, 130, 90, .3), inset 0 1px 0 rgba(255, 255, 255, .9);
+}
+.ny-card.winner {
+  opacity: 1;
+  z-index: 3;
+  color: #7e2620;
+  font-weight: 800;
+  background: linear-gradient(180deg, #fff8ef 0%, #ffe1cd 52%, #ffc8b0 100%);
+  border-color: rgba(214, 150, 72, .85);
+  box-shadow: 0 0 0 2px rgba(244, 190, 110, .6), 0 0 38px rgba(236, 122, 92, .62), 0 12px 28px rgba(170, 70, 50, .25), inset 0 1px 0 rgba(255, 255, 255, .95);
+  animation: nyWinPulse 1.6s ease-in-out infinite alternate;
+}
+@keyframes nyWinPulse {
+  from { box-shadow: 0 0 0 2px rgba(244, 190, 110, .52), 0 0 30px rgba(236, 122, 92, .52), 0 12px 28px rgba(170, 70, 50, .23), inset 0 1px 0 rgba(255, 255, 255, .95); }
+  to   { box-shadow: 0 0 0 2px rgba(244, 190, 110, .8), 0 0 46px rgba(236, 122, 92, .74), 0 12px 30px rgba(170, 70, 50, .28), inset 0 1px 0 rgba(255, 255, 255, .98); }
+}
+.ny-orb {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 5;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 50%, #ffffff 0%, #ffeab5 28%, #ffb58e 56%, rgba(242, 120, 96, .38) 78%, rgba(242, 120, 96, 0) 100%);
+  box-shadow: 0 0 18px 6px rgba(242, 122, 98, .62), 0 0 44px 16px rgba(242, 122, 98, .3);
+  transition-property: transform, opacity;
+  transition-timing-function: cubic-bezier(.2, .72, .3, 1), ease;
+  will-change: transform;
+}
+.ny-orb::before {
+  content: '';
+  position: absolute;
+  inset: -18px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 236, 200, .55), rgba(255, 190, 150, .22) 45%, rgba(255, 190, 150, 0) 72%);
+  pointer-events: none;
+}
+.ny-orb.show { opacity: 1; }
+.ny-orb.settled { opacity: .45; animation: nyOrbPulse 1.1s ease-in-out infinite alternate; }
+@keyframes nyOrbPulse {
+  from { box-shadow: 0 0 18px 6px rgba(242, 122, 98, .55), 0 0 44px 16px rgba(242, 122, 98, .26); }
+  to   { box-shadow: 0 0 26px 10px rgba(246, 150, 110, .75), 0 0 60px 24px rgba(242, 122, 98, .4); }
+}
+
+/* 滚动动画入口：新年限定 —— 淡红文字 + 慢速扫光 + 红花光晕 */
+#lxRow .pick-opt[data-lx="ny"] { position: relative; }
+#lxRow .pick-opt[data-lx="ny"]::before {
+  content: '';
+  position: absolute;
+  inset: 2px 0;
+  z-index: -1;
+  border-radius: 999px;
+  background: radial-gradient(62% 92% at 50% 52%, rgba(240, 122, 106, .22), rgba(240, 122, 106, 0) 72%);
+  pointer-events: none;
+}
+#lxRow .pick-opt[data-lx="ny"] span {
+  display: inline-block;
+  background: linear-gradient(100deg,
+    #c44f47 0%, #c44f47 43%,
+    #ec9c92 47%, #fff1ec 50%, #ec9c92 53%,
+    #c44f47 57%, #c44f47 100%);
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  animation: nyTextSheen 5.2s linear infinite;
+  filter: drop-shadow(0 0 4px rgba(226, 110, 98, .28));
+}
+#lxRow .pick-opt[data-lx="ny"].active span {
+  animation-duration: 3.6s;
+  filter: drop-shadow(0 0 6px rgba(226, 110, 98, .46));
+}
+html[data-theme="dark"] #lxRow .pick-opt[data-lx="ny"] span {
+  background-image: linear-gradient(100deg,
+    #f2a79e 0%, #f2a79e 43%,
+    #ffc1b4 47%, #fff6f2 50%, #ffc1b4 53%,
+    #f2a79e 57%, #f2a79e 100%);
+}
+@keyframes nyTextSheen {
+  0%   { background-position: 200% 0; }
+  100% { background-position: -20% 0; }
+}
+
+html.lg-compat[data-theme="newyear"] body::after,
+html.lg-compat[data-theme="newyear"] .top-actions::before,
+html.lg-compat[data-theme="newyear"] .top-btn,
+html.lg-compat[data-theme="newyear"] #resetBtn,
+html.lg-compat .ny-card.winner,
+html.lg-compat .ny-orb.settled,
+html.lg-compat .ny-orb,
+html.lg-compat .theme-opt[data-theme="newyear"]::before,
+html.lg-compat #lxRow .pick-opt[data-lx="ny"] span { animation: none !important; }
+</style>
 </head>
 <body>
   <!-- 首次启动引导（液态玻璃 · 四页轮播） -->
   <div id="onboarding" role="dialog" aria-modal="true" aria-label="首次使用引导">
     <div class="ob-card glass mat-modal">
       <div class="ob-top">
-        <div class="ob-brand">随机人员生成器 <b>V9.1</b></div>
+        <div class="ob-brand">随机人员生成器 <b>V10</b></div>
         <div class="ob-dots" role="tablist" aria-label="引导页切换">
           <button class="ob-dot on" type="button" data-ob-page="0" aria-label="第 1 页：欢迎"></button>
           <button class="ob-dot" type="button" data-ob-page="1" aria-label="第 2 页：默认设置"></button>
@@ -4410,6 +4700,7 @@ html[data-theme="dark"] .dev-log-item.level-warn .dev-log-msg { color: #e6b76a; 
                 <button type="button" data-ob-preset="h">横向</button>
                 <button type="button" data-ob-preset="meteor" class="on">流星</button>
                 <button type="button" data-ob-preset="classic">经典</button>
+                <button type="button" data-ob-preset="ny">新年</button>
               </div>
             </div>
             <div class="ob-row" data-ob-star-row>
@@ -4425,6 +4716,7 @@ html[data-theme="dark"] .dev-log-item.level-warn .dev-log-msg { color: #e6b76a; 
                 <button type="button" data-ob-theme="blue"><i class="ob-swatch blue"></i>蓝色</button>
                 <button type="button" data-ob-theme="dark"><i class="ob-swatch dark"></i>暗色</button>
                 <button type="button" data-ob-theme="macaron" class="on"><i class="ob-swatch macaron"></i>马卡龙</button>
+                <button type="button" data-ob-theme="newyear"><i class="ob-swatch newyear"></i>新年</button>
               </div>
             </div>
             <div class="ob-row">
@@ -4453,7 +4745,7 @@ html[data-theme="dark"] .dev-log-item.level-warn .dev-log-msg { color: #e6b76a; 
           <div class="ob-list">
             <div class="ob-list-row">
               <span class="ob-list-no">01</span>
-              <div class="ob-list-body"><b>三种抽取方式</b><span>流星、横向滚动、经典，按场景自由切换。</span></div>
+              <div class="ob-list-body"><b>四种滚动动画</b><span>横向滚动、流星、经典、新年限定，按场景自由切换。</span></div>
             </div>
             <div class="ob-list-row">
               <span class="ob-list-no">02</span>
@@ -4501,8 +4793,10 @@ html[data-theme="dark"] .dev-log-item.level-warn .dev-log-msg { color: #e6b76a; 
   (function () {
     'use strict';
     var ONBOARD_KEY = 'onboarding_done_v4';   // 重做引导：v4 让老用户也只看一次新引导
+    var NYS = window.__lgNYSeason;
+    var nySeason = !!(NYS && NYS.active());
     var BOOT_DEFAULTS = {
-      preset: 'meteor', star: 'ind', theme: 'macaron',
+      preset: nySeason ? 'ny' : 'meteor', star: 'ind', theme: nySeason ? 'newyear' : 'macaron',
       compat: false, funMsg: false, nylon: false, flowBg: true
     };
     window.__lgBootDefaults = BOOT_DEFAULTS;
@@ -4765,7 +5059,7 @@ html[data-theme="dark"] .dev-log-item.level-warn .dev-log-msg { color: #e6b76a; 
   </script>
 
   <div class="title-area" id="titleArea">
-    <div id="title">随机人员生成器 V<span class="pro-gold">9.1</span></div>
+    <div id="title">随机人员生成器 <span class="pro-gold">V10</span></div>
     <button id="complianceDot" type="button" aria-label="概率验真状态指示灯"></button>
     <button id="complianceBtn" class="top-btn" type="button">合规校验通过</button>
     <button id="auditPanelBtn" class="top-btn" type="button">哈希审计面板</button>
@@ -4813,6 +5107,7 @@ html[data-theme="dark"] .dev-log-item.level-warn .dev-log-msg { color: #e6b76a; 
       <button class="theme-opt active" data-theme="blue" type="button">蓝色流光</button>
       <button class="theme-opt" data-theme="dark" type="button">暗色</button>
       <button class="theme-opt" data-theme="macaron" type="button">马卡龙</button>
+      <button class="theme-opt" data-theme="newyear" type="button">新年红</button>
       <div class="compat-row">
         <span class="compat-label">兼容模式</span>
         <div id="compatSeg" class="compat-seg" role="group" aria-label="兼容模式">
@@ -4829,6 +5124,7 @@ html[data-theme="dark"] .dev-log-item.level-warn .dev-log-msg { color: #e6b76a; 
   <canvas id="fireworks"></canvas>
   <div id="congrats">恭喜你</div>
   <button id="resetBtn" type="button">重新摇号</button>
+
 
   <div id="overlay" class="scrim scrim-strong">
     <div id="settingsPanel" class="glass mat-modal">
@@ -4981,8 +5277,15 @@ html[data-theme="dark"] .dev-log-item.level-warn .dev-log-msg { color: #e6b76a; 
           <span>关于此程序</span>
         </div>
         <div id="aboutContent">
-      版本号：V9.1
+      版本号：V10
       更新日志：
+      V10
+      · 版本号升级为 V10（十全十美）
+      · 「滚动动画」新增「新年限定」：全班名字以淡雅圆角玻璃名片铺满主屏并渐隐，不遮挡原有界面
+      · 流光在名字间快速跳动，轻快节拍音随跳而动；停止后逐渐减速定格，奏响收尾音效
+      · 「主题」新增「新年红」：全屏柔和浅红底色，按钮后方流动红色光晕
+      · 新年档期（2026.12.26–2027.2.1）内首次打开默认启用新年红主题与新年限定滚动动画
+      · 名单、概率、指定人员、佳乐庆典、八人组等原有功能全部保持不变
       V9.1
       · 原神祈愿特殊模式：角色活动祈愿卡池、单抽与四连抽
       · 周佳乐固定五星，其余元素统一四星；每 30 抽保底五星周佳乐
@@ -5252,7 +5555,7 @@ html[data-theme="dark"] .dev-log-item.level-warn .dev-log-msg { color: #e6b76a; 
   <div id="updateOverlay" class="scrim">
     <div id="updateDialog" class="glass mat-modal" role="dialog" aria-modal="true" aria-labelledby="updateTitle">
       <div id="updateTitle" class="update-title">检测到新版本</div>
-      <div class="update-ver">线上版本 <b id="updateVer">—</b> · 当前 <span id="updateLocalVer">V9.1</span></div>
+      <div class="update-ver">线上版本 <b id="updateVer">—</b> · 当前 <span id="updateLocalVer">V10</span></div>
       <div id="updateLog" class="update-log"></div>
       <div class="confirm-btns">
         <button id="updateOkBtn" class="dialog-btn" type="button">确认</button>
@@ -5262,7 +5565,7 @@ html[data-theme="dark"] .dev-log-item.level-warn .dev-log-msg { color: #e6b76a; 
 
   <!-- 左下角常驻：版本 + 版权（不可关闭）；性能信息由设置项控制 -->
   <div id="appFooter" aria-hidden="true">
-    <span class="af-ver" id="footerVer">V 9.1</span>
+    <span class="af-ver" id="footerVer">V 10</span>
     <span class="af-sep">|</span>
     <span class="af-copy">Qicny © All Rights Reserved</span>
     <span id="perfInfo" hidden></span>
@@ -5891,10 +6194,11 @@ html[data-theme="dark"] .dev-log-item.level-warn .dev-log-msg { color: #e6b76a; 
     } catch (e) { __lgLog.warn('异常已捕获', e); /* 音频不可用时静默忽略 */ }
   }
 
-  /* 流星模式下音效统一由流星模块在结果归位完成后播放；
+  /* 流星 / 新年限定模式下音效统一由各自的滚动动画模块播放；
      应用侧定格时不再出声，避免同一次抽取响两遍。 */
   function metAudioOwned() {
-    return document.documentElement.classList.contains('lx-met');
+    return document.documentElement.classList.contains('lx-met') ||
+      document.documentElement.classList.contains('lx-ny');
   }
 
   // ---------- 交互 ----------
@@ -7299,6 +7603,7 @@ html[data-theme="dark"] .dev-log-item.level-warn .dev-log-msg { color: #e6b76a; 
       }
     });
   }
+
 })();
 </script>
 <div id="lg8HelpOverlay" class="scrim"><div id="lg8HelpBox" class="glass mat-modal"><div class="drawer-header"><span>八人组</span><button id="lg8HelpClose" class="sub-back-btn" type="button">×</button></div><div class="lg8-help-text">开启后，每次抽奖将进入「八人组」模式：快速摇出 8 人并一次性亮相，随后飞入 8 个彩蛋打乱，由你挑选一个彩蛋揭晓最终结果。开关状态自动保存在本机，下次打开保持该模式。</div><div class="lg8-rate-row"><span class="lg8-rate-label">动画速率</span><input type="range" id="lg8Rate" min="0.5" max="2" step="0.1" value="1" aria-label="八人组动画速率"><span class="lg8-rate-val" id="lg8RateVal">1.0×</span></div></div></div>
@@ -7577,8 +7882,8 @@ html[data-theme="dark"] .dev-log-item.level-warn .dev-log-msg { color: #e6b76a; 
 })();
 </script>
 <script>
-/* theme popover runtime (additive) — 右上角「主题」按钮展开三选一。
-   只切换 html[data-theme]；三套主题全部是纯 CSS，不触碰应用任何原有逻辑。 */
+/* theme popover runtime (additive) — 右上角「主题」按钮展开四选一。
+   只切换 html[data-theme]；四套主题全部是纯 CSS，不触碰应用任何原有逻辑。 */
 (function () {
   'use strict';
   if (window.__themeCycle) return;
@@ -7587,14 +7892,19 @@ html[data-theme="dark"] .dev-log-item.level-warn .dev-log-msg { color: #e6b76a; 
   var pop = document.getElementById('themePop');
   if (!btn || !pop) return;
   var opts = pop.querySelectorAll('.theme-opt');
-  var VALID = ['blue', 'dark', 'macaron'];
+  var VALID = ['blue', 'dark', 'macaron', 'newyear'];
   var KEY = 'lottery_theme_v1';
+  var USER_KEY = 'lottery_theme_user_v1';
   var root = document.documentElement;
   var cur = 'blue';
   var open = false;
+  /* 新年档期内、尚未在档期内手动选过主题 → 默认「新年红」 */
   try {
     var saved = localStorage.getItem(KEY);
-    if (VALID.indexOf(saved) >= 0) cur = saved;
+    var userAt = parseInt(localStorage.getItem(USER_KEY), 10) || 0;
+    var NYS = window.__lgNYSeason;
+    if (NYS && NYS.active() && userAt < NYS.start()) cur = 'newyear';
+    else if (VALID.indexOf(saved) >= 0) cur = saved;
   } catch (e) { __lgLog.warn('异常已捕获', e);}
   function apply() {
     if (cur === 'blue') root.removeAttribute('data-theme');
@@ -7619,7 +7929,10 @@ html[data-theme="dark"] .dev-log-item.level-warn .dev-log-msg { color: #e6b76a; 
       var t = this.getAttribute('data-theme');
       if (VALID.indexOf(t) >= 0 && t !== cur) {
         cur = t;
-        try { localStorage.setItem(KEY, cur); } catch (e2) { __lgLog.warn('异常已捕获', e2);}
+        try {
+          localStorage.setItem(KEY, cur);
+          localStorage.setItem(USER_KEY, String(Date.now()));
+        } catch (e2) { __lgLog.warn('异常已捕获', e2);}
         apply();
       }
       setOpen(false);
@@ -8668,11 +8981,16 @@ html[data-theme="dark"] .dev-log-item.level-warn .dev-log-msg { color: #e6b76a; 
   window.__lxScroll = true;
 
   var MODE_KEY = 'lg_hscroll_v1';
+  var MODE_USER_KEY = 'lg_hscroll_user_v1';
   var root = document.documentElement;
-  var mode = 'c';   // 内部模式值统一为 h / meteor / c
+  var mode = 'c';   // 内部模式值统一为 h / meteor / c / ny
+  /* 新年档期内、尚未在档期内手动选过滚动动画 → 默认「新年限定」 */
   try {
     var savedMode = localStorage.getItem(MODE_KEY);
-    if (savedMode === 'h' || savedMode === 'meteor') mode = savedMode;
+    var modeUserAt = parseInt(localStorage.getItem(MODE_USER_KEY), 10) || 0;
+    var NYS = window.__lgNYSeason;
+    if (NYS && NYS.active() && modeUserAt < NYS.start()) mode = 'ny';
+    else if (savedMode === 'h' || savedMode === 'meteor' || savedMode === 'ny') mode = savedMode;
   } catch (e) { __lgLog.warn('异常已捕获', e);}
 
   /* 滚动速率不另加控件：直接复用顶部「速度」模块那根滑杆（应用刷新节拍 INTERVAL），
@@ -8744,9 +9062,9 @@ html[data-theme="dark"] .dev-log-item.level-warn .dev-log-msg { color: #e6b76a; 
     'html[data-theme="dark"] #lxGlass { border-color: rgba(255,255,255,.20); background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.04)); box-shadow: 0 18px 44px rgba(0,0,0,.34), inset 0 1px 0 rgba(255,255,255,.20); }',
     /* 预设选择：居中的等宽胶囊分段控件 + 滑动白色指示块 */
     '.lx-label { text-align: center; letter-spacing: .08em; margin-bottom: 8px; }',
-    '#lxRow { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; width: 192px; max-width: 100%; margin: 0 auto 14px; padding: 4px; border-radius: 999px; background: rgba(118,128,150,.10); box-shadow: inset 0 1px 2px rgba(20,25,40,.06); }',
+    '#lxRow { position: relative; display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; width: 208px; max-width: 100%; margin: 0 auto 14px; padding: 4px; border-radius: 999px; background: rgba(118,128,150,.10); box-shadow: inset 0 1px 2px rgba(20,25,40,.06); }',
     '#lxThumb { position: absolute; top: 4px; bottom: 4px; left: 0; width: 60px; border-radius: 999px; background: #fff; box-shadow: 0 1px 2px rgba(20,25,40,.10), 0 3px 10px rgba(20,25,40,.07); transition: transform .34s cubic-bezier(.22,.9,.3,1), width .34s cubic-bezier(.22,.9,.3,1), background .3s ease; }',
-    '#lxRow .pick-opt { position: relative; z-index: 1; width: 100%; padding: 6px 0; border: 0; border-radius: 999px; background: transparent; color: var(--ink-3, #8a93a5); font-size: 12px; font-weight: 600; letter-spacing: .02em; line-height: 1; box-shadow: none; transition: color .28s ease; }',
+    '#lxRow .pick-opt { position: relative; z-index: 1; width: 100%; padding: 6px 0; border: 0; border-radius: 999px; background: transparent; color: var(--ink-3, #8a93a5); font-size: 11.5px; font-weight: 600; letter-spacing: 0; line-height: 1; box-shadow: none; transition: color .28s ease; }',
     '#lxRow .pick-opt.active { background: transparent; color: var(--ink-strong, #1c2030); box-shadow: none; }',
     'html[data-theme="dark"] #lxRow { background: rgba(255,255,255,.07); box-shadow: inset 0 1px 2px rgba(0,0,0,.25); }',
     'html[data-theme="dark"] #lxThumb { background: rgba(255,255,255,.17); box-shadow: 0 1px 2px rgba(0,0,0,.28); }',
@@ -8781,7 +9099,7 @@ html[data-theme="dark"] .dev-log-item.level-warn .dev-log-msg { color: #e6b76a; 
   ].join('\n');
   document.head.appendChild(css);
 
-  /* ---------- 人数面板里的「横向滚动 ｜ 流星 ｜ 经典」切换（等宽胶囊分段 + 滑动指示块） ---------- */
+  /* ---------- 人数面板里的「横向滚动 ｜ 流星 ｜ 经典 ｜ 新年限定」切换（等宽胶囊分段 + 滑动指示块） ---------- */
   var optEls = {};
   /* 白色指示块滑到当前预设所在格：宽度/位置都按真实布局量，不写死 */
   function moveThumb() {
@@ -8806,7 +9124,7 @@ html[data-theme="dark"] .dev-log-item.level-warn .dev-log-msg { color: #e6b76a; 
     thumb.id = 'lxThumb';
     thumb.setAttribute('aria-hidden', 'true');
     row.appendChild(thumb);
-    [['h', '横向滚动'], ['meteor', '流星'], ['classic', '经典']].forEach(function (pair) {
+    [['h', '横向滚动'], ['meteor', '流星'], ['classic', '经典'], ['ny', '新年限定']].forEach(function (pair) {
       var b = document.createElement('button');
       var key = pair[0] === 'classic' ? 'c' : pair[0];   // 内部模式值：h / meteor / c
       b.className = 'pick-opt' + (mode === key ? ' active' : '');
@@ -8826,8 +9144,11 @@ html[data-theme="dark"] .dev-log-item.level-warn .dev-log-msg { color: #e6b76a; 
     requestAnimationFrame(moveThumb);
   }
   function setMode(m) {
-    mode = (m === 'h' || m === 'meteor') ? m : 'c';
-    try { localStorage.setItem(MODE_KEY, mode); } catch (e) { __lgLog.warn('异常已捕获', e);}
+    mode = (m === 'h' || m === 'meteor' || m === 'ny') ? m : 'c';
+    try {
+      localStorage.setItem(MODE_KEY, mode);
+      localStorage.setItem(MODE_USER_KEY, String(Date.now()));
+    } catch (e) { __lgLog.warn('异常已捕获', e);}
     for (var k in optEls) if (optEls[k]) optEls[k].className = 'pick-opt' + ((k === mode) ? ' active' : '');
     moveThumb();
     applyModeClass();
@@ -10350,6 +10671,554 @@ html[data-theme="dark"] .dev-log-item.level-warn .dev-log-msg { color: #e6b76a; 
 })();
 </script>
 <script>
+/* 新年限定 · 流光点名（滚动动画第四种预设，纯追加）
+   与横向滚动 / 流星 / 经典并列，只接管摇号过程的视觉，不改主界面结构：
+   - 不盖全屏、不设独立标题 / 退出按钮：标题栏、开始/停止提示、恭喜你、
+     重新摇号、历史记录、礼花全部沿用应用原流程；
+   - 全班名字以极淡的 Liquid Glass 圆角名片铺满主屏，按到屏幕中心的距离渐隐，
+     不使用滚动容器，没有会裁切名片的边界；
+   - 点击开始：流光在名片间快速跳动，每跳一声轻响；
+     点击停止：流光按减速曲线放缓，落在应用已定下的结果名上（逐个 / 单次 /
+     多人 / 指定人员 / 佳乐庆典均沿用应用自身的抽取结果），定格时奏收尾音；
+   - 与「主题 · 新年红」互相独立：底色与按钮光晕由主题决定，本模块只负责动画。
+   只读 DOM / localStorage，不引用、不调用其他预设的变量或函数。 */
+(function () {
+  'use strict';
+  if (window.__lxNewYear) return;
+  window.__lxNewYear = true;
+
+  var MODE_KEY = 'lg_hscroll_v1';
+  var root = document.documentElement;
+  var body = document.body;
+  var hintEl = document.getElementById('hint');
+  var areaEl = document.getElementById('numberArea');
+  var toggleEl = document.getElementById('lg8Toggle');
+
+  var mode = 'c';
+  try {
+    var savedMode = localStorage.getItem(MODE_KEY);
+    var userAt = parseInt(localStorage.getItem('lg_hscroll_user_v1'), 10) || 0;
+    var NYS = window.__lgNYSeason;
+    if (NYS && NYS.active() && userAt < NYS.start()) mode = 'ny';
+    else if (savedMode === 'ny') mode = 'ny';
+  } catch (e) { __lgLog.warn('异常已捕获', e); }
+
+  /* ---------- 名单池：与主程序同源，只读解析 ---------- */
+  var NAMES = [];
+  try {
+    var sc = document.getElementsByTagName('script');
+    for (var si = 0; si < sc.length; si++) {
+      var st = sc[si].textContent || '';
+      if (st.indexOf('var NAMES') === -1) continue;
+      var re = /name:[ ]*"([^"]+)"/g, m;
+      while ((m = re.exec(st))) NAMES.push(m[1]);
+      if (NAMES.length) break;
+    }
+  } catch (e) { __lgLog.warn('异常已捕获', e); }
+  if (!NAMES.length) NAMES = ['田寿康'];
+
+  /* ---------- 图层：只有渐隐的名单与流光，没有任何外框 / 背景 ---------- */
+  var field = document.createElement('div');
+  field.id = 'nyField';
+  field.setAttribute('aria-hidden', 'true');
+  var grid = document.createElement('div');
+  grid.id = 'nyGrid';
+  field.appendChild(grid);
+  var orb = document.createElement('div');
+  orb.className = 'ny-orb';
+  field.appendChild(orb);
+  body.appendChild(field);
+
+  var cards = [];
+  var centers = [];
+  var cur = -1;
+  var orbIdx = -1;
+  var phase = 'idle';        // idle | roll | decel | lock
+  var active = false;
+  var token = 0;
+  var timer = null;
+  var lockTimer = null;
+  var landed = 0;
+  var pendingTargets = [];
+  var stepCount = 0;
+  var ac = null;
+
+  (function () {
+    var frag = document.createDocumentFragment();
+    for (var i = 0; i < NAMES.length; i++) {
+      var d = document.createElement('div');
+      d.className = 'ny-card';
+      d.setAttribute('data-name', NAMES[i]);
+      d.textContent = NAMES[i];
+      frag.appendChild(d);
+      cards.push(d);
+    }
+    grid.appendChild(frag);
+  })();
+
+  /* ---------- 环境判定 ---------- */
+  function lg8Active() {
+    return !!(toggleEl && toggleEl.checked) || !!window.__lg8Busy ||
+      root.classList.contains('lg-8sel') || root.classList.contains('lg-8eggs');
+  }
+  function spinning() { return !!(hintEl && !hintEl.classList.contains('hidden')); }
+  function finalSlots() { return areaEl ? areaEl.querySelectorAll('.slot.final') : []; }
+  function finalNames() {
+    var sl = finalSlots(), out = [];
+    for (var i = 0; i < sl.length; i++) {
+      var t = (sl[i].textContent || '').trim();
+      if (t) out.push(t);
+    }
+    return out;
+  }
+  function indexOfName(name) {
+    name = String(name || '').trim();
+    for (var i = 0; i < NAMES.length; i++) if (NAMES[i] === name) return i;
+    if (name.indexOf('周佳乐') !== -1) {
+      for (var j = 0; j < NAMES.length; j++) if (NAMES[j] === '周佳乐') return j;
+    }
+    return -1;
+  }
+
+  /* ---------- 铺满屏幕 + 边缘渐隐（每张名片按位置给一个 0.06~0.66 的淡显值） ---------- */
+  function layout() {
+    if (!active) return;
+    var cs = window.getComputedStyle(grid);
+    var padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+    var padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+    var W = grid.clientWidth - padX;
+    var H = grid.clientHeight - padY;
+    if (W < 40 || H < 40) return;
+    var n = cards.length;
+    var gap = Math.max(3, Math.min(9, Math.round(Math.min(W, H) * 0.011)));
+    var best = null, cols, rows, cw, ch, score;
+    var maxCols = Math.min(16, n);
+    for (cols = 2; cols <= maxCols; cols++) {
+      rows = Math.ceil(n / cols);
+      cw = (W - gap * (cols - 1)) / cols;
+      ch = (H - gap * (rows - 1)) / rows;
+      if (cw < 42 || ch < 19) continue;
+      score = Math.min(cw, ch * 2.15);
+      if (!best || score > best.score) best = { cols: cols, cw: cw, ch: ch, score: score };
+    }
+    if (!best) {
+      cols = Math.max(2, Math.min(maxCols, Math.floor((W + gap) / (42 + gap)) || 2));
+      rows = Math.ceil(n / cols);
+      best = { cols: cols, cw: (W - gap * (cols - 1)) / cols, ch: (H - gap * (rows - 1)) / rows };
+    }
+    grid.style.setProperty('--ny-cols', best.cols);
+    grid.style.setProperty('--ny-gap', gap + 'px');
+    var font = Math.max(10, Math.min(22, Math.round(Math.min(best.ch * 0.40, best.cw * 0.235))));
+    grid.style.setProperty('--ny-font', font + 'px');
+    // 末行不足一整行时居中摆放，避免全部挤在左侧
+    var rem = n % best.cols;
+    var lead = rem ? (n - rem) : -1;
+    for (var q = 0; q < n; q++) {
+      cards[q].style.gridColumnStart = (q === lead) ? String(Math.floor((best.cols - rem) / 2) + 1) : '';
+    }
+    measure();
+  }
+  function measure() {
+    var vw = window.innerWidth, vh = window.innerHeight;
+    centers = [];
+    for (var i = 0; i < cards.length; i++) {
+      var r = cards[i].getBoundingClientRect();
+      var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      centers.push({ x: cx, y: cy });
+      var dx = Math.abs(cx - vw / 2) / (vw / 2 || 1);
+      var dy = Math.abs(cy - vh / 2) / (vh / 2 || 1);
+      var edge = Math.max(dx, dy);
+      var t = Math.max(0, Math.min(1, (edge - 0.40) / 0.60));
+      var fade = 1 - t * t * (3 - 2 * t);
+      cards[i].style.setProperty('--ny-a', (0.06 + 0.60 * fade).toFixed(3));
+    }
+    if (orbIdx >= 0) moveOrb(orbIdx, 0);
+  }
+
+  /* ---------- 流光 / 高亮 ---------- */
+  function orbPos(idx) {
+    var p = centers[idx];
+    if (!p) return '';
+    return 'translate3d(' + (p.x - 12).toFixed(1) + 'px,' + (p.y - 12).toFixed(1) + 'px,0)';
+  }
+  function moveOrb(idx, ms) {
+    var t = orbPos(idx);
+    if (!t) return;
+    orbIdx = idx;
+    orb.style.transitionDuration = Math.max(0, ms) + 'ms, 120ms';
+    orb.style.transform = t;
+  }
+  /* 定格瞬间让流光立刻贴到中奖名片上：中断尚未走完的位移动画，避免选完后还在补跳 */
+  function snapOrb(idx) {
+    var t = orbPos(idx);
+    if (!t) return;
+    orbIdx = idx;
+    orb.style.transition = 'none';
+    orb.style.transform = t;
+    void orb.offsetWidth;
+    orb.style.transition = '';
+    orb.style.transitionDuration = '0ms, 120ms';
+  }
+  function setCur(idx) {
+    if (cur >= 0 && cards[cur]) cards[cur].classList.remove('current');
+    cur = idx;
+    if (idx >= 0 && cards[idx]) cards[idx].classList.add('current');
+  }
+  function clearMarks() {
+    for (var i = 0; i < cards.length; i++) cards[i].classList.remove('current', 'hit', 'winner');
+    cur = -1;
+  }
+  function removePending(idx) {
+    var k = pendingTargets.indexOf(idx);
+    if (k >= 0) pendingTargets.splice(k, 1);
+  }
+
+  /* ---------- 声音：每跳一声轻响（三角波五声音阶），定格收尾和弦 ---------- */
+  function ensureAudio() {
+    try {
+      if (!ac) {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        ac = new AC();
+      }
+      if (ac.state === 'suspended') ac.resume();
+    } catch (e) { ac = null; }
+    return ac;
+  }
+  document.addEventListener('pointerdown', function () {
+    if (mode === 'ny' && active) ensureAudio();
+  }, { capture: true, passive: true });
+
+  var NOTES = [783.99, 880, 987.77, 1046.5, 1174.66];
+  function playTick(step) {
+    try {
+      var c = ensureAudio();
+      if (!c) return;
+      var t0 = c.currentTime;
+      var osc = c.createOscillator();
+      var g = c.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(NOTES[step % NOTES.length], t0);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(0.008, t0 + 0.008);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.06);
+      osc.connect(g);
+      g.connect(c.destination);
+      osc.start(t0);
+      osc.stop(t0 + 0.09);
+    } catch (e) { /* 音频不可用时静默 */ }
+  }
+  function playFinish(jiale) {
+    try {
+      var c = ensureAudio();
+      if (!c) return;
+      var t0 = c.currentTime;
+      function note(freq, delay, gainV, dur, type) {
+        var t = t0 + delay;
+        var osc = c.createOscillator();
+        var g = c.createGain();
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(freq, t);
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(gainV, t + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+        osc.connect(g);
+        g.connect(c.destination);
+        osc.start(t);
+        osc.stop(t + dur + 0.05);
+      }
+      if (jiale) {
+        [523.25, 659.25, 783.99, 1046.5].forEach(function (f, i) { note(f, i * 0.085, 0.03, 0.4, 'sine'); });
+        [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach(function (f) { note(f, 0.38, 0.022, 0.85, 'sine'); });
+      } else {
+        note(523.25, 0, 0.015, 0.7, 'sine');
+        note(783.99, 0, 0.022, 0.42, 'sine');
+        note(1046.5, 0.065, 0.02, 0.5, 'sine');
+        note(1318.5, 0.13, 0.017, 0.66, 'sine');
+        note(1568, 0.195, 0.008, 0.5, 'triangle');
+      }
+    } catch (e) { /* 音频不可用时静默 */ }
+  }
+
+  function baseDelay() {
+    var sv = document.getElementById('speedSlider');
+    var v = sv ? parseInt(sv.value, 10) : 50;
+    if (!isFinite(v)) v = 50;
+    return Math.max(30, Math.min(110, Math.round(v * 0.92)));
+  }
+  function chooseNext(from, avoid) {
+    var n = cards.length;
+    if (n <= 1) return 0;
+    for (var t = 0; t < 20; t++) {
+      var i = Math.floor(Math.random() * n);
+      if (i === from) continue;
+      if (avoid && avoid.indexOf(i) !== -1) continue;
+      if (cards[i].classList.contains('hit') && t < 12) continue;
+      return i;
+    }
+    for (var k = 1; k <= n; k++) {
+      var j = (from + k) % n;
+      if (!avoid || avoid.indexOf(j) === -1) return j;
+    }
+    return (from + 1) % n;
+  }
+
+  /* ---------- 状态机 ---------- */
+  function cancelSeq() {
+    token++;
+    clearTimeout(timer); timer = null;
+    clearTimeout(lockTimer); lockTimer = null;
+    pendingTargets = [];
+  }
+
+  function startRoll() {
+    if (!active) return;
+    cancelSeq();
+    for (var i = 0; i < cards.length; i++) {
+      if (cards[i].classList.contains('winner')) {
+        cards[i].classList.remove('winner');
+        cards[i].classList.add('hit');
+      }
+    }
+    orb.classList.add('show');
+    orb.classList.remove('settled');
+    var idx = cur;
+    if (idx < 0 || idx >= cards.length) idx = Math.floor(Math.random() * cards.length);
+    var my = token;
+    phase = 'roll';
+    stepCount = 0;
+    setCur(idx);
+    moveOrb(idx, 0);
+    playTick(0);
+    function next() {
+      if (my !== token || !active || mode !== 'ny') return;
+      if (!spinning()) return;
+      stepCount++;
+      var d = baseDelay();
+      var ni = chooseNext(idx, null);
+      idx = ni;
+      setCur(idx);
+      moveOrb(ni, Math.round(d * 0.9));
+      playTick(stepCount);
+      timer = setTimeout(next, d);
+    }
+    timer = setTimeout(next, baseDelay());
+  }
+
+  function startDecel(targets) {
+    if (!active) return;
+    cancelSeq();
+    for (var w = 0; w < cards.length; w++) {
+      if (cards[w].classList.contains('winner')) {
+        cards[w].classList.remove('winner');
+        cards[w].classList.add('hit');
+      }
+    }
+    orb.classList.add('show');
+    orb.classList.remove('settled');
+    var uniq = [];
+    for (var u = 0; u < targets.length; u++) {
+      if (uniq.indexOf(targets[u]) === -1) uniq.push(targets[u]);
+    }
+    if (!uniq.length) return;
+    pendingTargets = uniq.slice();
+    var my = token;
+    var base = Math.min(64, baseDelay());
+    var mid = 8;
+    var step = 0;
+    var idx = cur >= 0 ? cur : Math.floor(Math.random() * cards.length);
+    phase = 'decel';
+    function stepNext() {
+      if (my !== token || !active) return;
+      if (step < mid) {
+        step++;
+        var p = step / mid;
+        var d = Math.round(base * (1.25 + 4.8 * Math.pow(p, 2.15)));
+        var ni = chooseNext(idx, uniq);
+        idx = ni;
+        setCur(ni);
+        moveOrb(ni, Math.round(d * 0.92));
+        playTick(step);
+        timer = setTimeout(stepNext, d);
+        return;
+      }
+      var ti = step - mid;
+      if (ti < 0) ti = 0;
+      var target = uniq[ti];
+      step++;
+      if (ti < uniq.length - 1) {
+        // 多人同时落定：先到的名字点亮并记为已中选，流光继续飞向下一张
+        setCur(-1);
+        cards[target].classList.add('hit');
+        removePending(target);
+        moveOrb(target, 160);
+        playTick(200 + ti);
+        timer = setTimeout(stepNext, 185);
+        return;
+      }
+      setCur(target);
+      moveOrb(target, 190);
+      playTick(200 + ti);
+      var done = my;
+      timer = setTimeout(function () {
+        if (done !== token || !active) return;
+        finishLock(uniq);
+      }, 230);
+    }
+    timer = setTimeout(stepNext, Math.max(44, Math.round(base * 1.2)));
+  }
+
+  function finishLock(uniq) {
+    phase = 'lock';
+    timer = null;
+    pendingTargets = [];
+    setCur(-1);
+    for (var i = 0; i < uniq.length; i++) cards[uniq[i]].classList.add('winner');
+    orb.classList.add('settled');
+    var last = uniq[uniq.length - 1];
+    snapOrb(last);
+    playFinish(String(NAMES[last] || '').indexOf('周佳乐') !== -1);
+    var my = token;
+    if (spinning()) {
+      // 逐个抽取还没结束：稍作停留后继续快速跳动（已落定的名片保持 hit）
+      lockTimer = setTimeout(function () {
+        if (my !== token || !active || !spinning()) return;
+        orb.classList.remove('settled');
+        startRoll();
+      }, 620);
+    }
+  }
+
+  /* ---------- 启停 / 状态同步 ---------- */
+  function activate() {
+    if (active) return;
+    active = true;
+    field.classList.add('on');
+    layout();
+    requestAnimationFrame(function () {
+      if (!active) return;
+      layout();
+      if (orbIdx >= 0) moveOrb(orbIdx, 0);
+    });
+  }
+  function deactivate() {
+    if (!active) return;
+    active = false;
+    cancelSeq();
+    phase = 'idle';
+    landed = 0;
+    clearMarks();
+    orbIdx = -1;
+    orb.classList.remove('show', 'settled');
+    orb.style.transform = 'translate3d(-100px,-100px,0)';
+    field.classList.remove('on');
+  }
+
+  function tick() {
+    if (mode !== 'ny' || lg8Active()) {
+      if (active) deactivate();
+      return;
+    }
+    if (!active) activate();
+    var names = finalNames();
+    if (names.length < landed) {
+      // 重新摇号 / 结果被清空：进入新一轮
+      cancelSeq();
+      clearMarks();
+      orb.classList.remove('settled');
+      landed = 0;
+      phase = 'idle';
+    }
+    if (names.length > landed) {
+      var fresh = [];
+      for (var k = landed; k < names.length; k++) {
+        var idx = indexOfName(names[k]);
+        if (idx < 0) idx = Math.floor(Math.random() * cards.length);
+        fresh.push(idx);
+      }
+      landed = names.length;
+      if (phase === 'idle' && !spinning()) {
+        // 切换到新年限定预设时已有一轮结果：直接落到结果上，不重播抽取
+        for (var a = 0; a < fresh.length; a++) {
+          cards[fresh[a]].classList.add('winner');
+          removePending(fresh[a]);
+        }
+        pendingTargets = [];
+        if (fresh.length) {
+          orb.classList.add('show');
+          orb.classList.add('settled');
+          snapOrb(fresh[fresh.length - 1]);
+        }
+        phase = 'lock';
+        return;
+      }
+      // 先落未完成的（被新一轮点击打断的）目标 + 本轮新落定的目标
+      var merged = pendingTargets.concat(fresh);
+      startDecel(merged);
+      return;
+    }
+    if (spinning()) {
+      if (phase === 'idle') startRoll();
+      return;
+    }
+    if (phase === 'roll') {
+      // 兜底：停止时没有产生结果（正常流程不会出现）
+      cancelSeq();
+      setCur(-1);
+      orb.classList.remove('show', 'settled');
+      phase = 'idle';
+    }
+  }
+
+  var queued = false;
+  function schedule() {
+    if (queued) return;
+    queued = true;
+    Promise.resolve().then(function () { queued = false; tick(); });
+  }
+  if (window.MutationObserver) {
+    if (hintEl) new MutationObserver(schedule).observe(hintEl, { attributes: true, attributeFilter: ['class'] });
+    if (areaEl) new MutationObserver(schedule).observe(areaEl, { subtree: true, attributes: true, attributeFilter: ['class'] });
+    var lg8Last = lg8Active();
+    new MutationObserver(function () {
+      var now = lg8Active();
+      if (now !== lg8Last) { lg8Last = now; schedule(); }
+    }).observe(root, { attributes: true, attributeFilter: ['class'] });
+    if (toggleEl) toggleEl.addEventListener('change', schedule);
+  }
+  window.addEventListener('lg-preset', function (e) {
+    mode = (e && e.detail === 'ny') ? 'ny' : 'c';
+    root.classList.toggle('lx-ny', mode === 'ny');
+    schedule();
+  });
+  window.addEventListener('resize', function () {
+    if (!active) return;
+    layout();
+  });
+
+  window.__lxNewYearState = function () {
+    var winners = [], hits = [];
+    for (var i = 0; i < cards.length; i++) {
+      if (cards[i].classList.contains('winner')) winners.push(NAMES[i]);
+      if (cards[i].classList.contains('hit')) hits.push(NAMES[i]);
+    }
+    return {
+      mode: mode, active: active, phase: phase, cards: cards.length,
+      current: cur >= 0 ? NAMES[cur] : '',
+      winners: winners, hits: hits, landed: landed,
+      spinning: spinning(), lxNy: root.classList.contains('lx-ny'),
+      orb: orb.classList.contains('show'), settled: orb.classList.contains('settled'),
+      orbIdx: orbIdx, cols: grid.style.getPropertyValue('--ny-cols'),
+      font: grid.style.getPropertyValue('--ny-font'),
+      fieldOn: field.classList.contains('on')
+    };
+  };
+
+  root.classList.toggle('lx-ny', mode === 'ny');
+  schedule();
+})();
+</script>
+<script>
 /* 佳乐庆典 · 快捷开启（纯追加）：连点屏幕最上方一小块空白 3 下 = 开/关庆典模式。
    顶部这条带子本就是应用的防误触区（clientY < 88 的点击不触发抽奖），
    所以这里借用它做手势不会和任何既有操作打架。 */
@@ -10427,8 +11296,8 @@ html[data-theme="dark"] .dev-log-item.level-warn .dev-log-msg { color: #e6b76a; 
    ========================================================== */
 (function () {
   'use strict';
-  var APP_VERSION = '9.1';  // 本地版本（与仓库根目录 version.json 对比）
-  var DISPLAY_VERSION = 'V9.1';
+  var APP_VERSION = '10';  // 本地版本（与仓库根目录 version.json 对比）
+  var DISPLAY_VERSION = 'V10';
   var PERF_KEY = 'lottery_perf_v1';
 
   function $(id) { return document.getElementById(id); }
